@@ -121,6 +121,15 @@ jobs:
         env:
           CI: "Yes"
 
+      # apisix/adc.yaml and apisix/k8s/templates/apisix-route.yaml are generated from the declared
+      # routes; a PR that adds or changes an endpoint must regenerate and commit them.
+      - name: APISIX routes are up to date
+        working-directory: /home/runner/frappe-bench/sites
+        run: |
+          PYTHONPATH=../apps/da_services ../env/bin/python ../apps/da_services/apisix/generate_apisix_config.py
+          git -C ../apps/da_services diff --exit-code -- apisix/ \
+            || { echo "::error::apisix/adc.yaml or apisix-route.yaml is missing routes: run apisix/generate_apisix_config.py and commit"; exit 1; }
+
       - name: Run Tests
         working-directory: /home/runner/frappe-bench
         run: |
